@@ -1,0 +1,25 @@
+# managed by template-core: the ansible stack's gate (its required check: .github/rulesets/ci-ansible.json).
+# The logic lives in Richard-Lynch/workflows-python, called by exact tag (OD-6).
+name: ansible
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ansible:
+    uses: Richard-Lynch/workflows-python/.github/workflows/python.yml@v4.0.0
+    # The ceiling the called workflow declares (its image-cache job writes packages); with
+    # `image: false` that job never runs here, and every job that does keeps read-only tokens.
+    permissions:
+      contents: read
+      packages: write
+      pull-requests: read # workflows-python's gate job asks for it (the core's fragments check)
+    with:
+      target: ansible-check # ansible-lint, ansible-test sanity and units, the Galaxy build
+      audit: "" # the tools are no shipped dependency: the collection's are galaxy.yml's
+      image: false # the core's caller pushes the devcontainer image

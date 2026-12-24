@@ -1,0 +1,19 @@
+{
+  "name": "ci-ansible",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "bypass_actors": [],
+  "rules": [
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "do_not_enforce_on_create": false,
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": [
+          { "context": "ansible / make ansible-check (devcontainer)", "integration_id": 15368 }
+        ]
+      }
+    }
+  ]
+}

@@ -282,7 +282,7 @@ def _tail(path: str, nbytes: int = 131072) -> list[str]:
 
 
 def _run(argv: list[str], timeout: float = 15) -> subprocess.CompletedProcess:
-    return subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+    return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
 
 
 def unit_states(cfg: Config) -> tuple[dict[str, dict[str, str]], str]:

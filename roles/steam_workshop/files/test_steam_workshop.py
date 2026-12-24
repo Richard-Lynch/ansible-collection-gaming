@@ -123,6 +123,7 @@ def run(fake, items, *extra, key="k3y"):
         capture_output=True,
         text=True,
         env=env,
+        check=False,
     )
     return p.returncode, json.loads(p.stdout)
 

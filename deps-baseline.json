@@ -1,0 +1,33 @@
+{
+  "_comment": "devkit check dependencies baseline: violations that existed when DEP-02..05 arrived. key = RULE|path|name, value = occurrences, and a reason for each. New ones FAIL; an entry that no longer occurs FAILS until removed. Regenerate with `devkit check dependencies --update-baseline` after a fix, never to admit a new one.",
+  "entries": {
+    "DEP-02|.devcontainer/Dockerfile|/usr/local/bin/": 1,
+    "DEP-02|.devcontainer/Dockerfile|actionlint-py==${ACTIONLINT_VERSION}": 1,
+    "DEP-02|.devcontainer/Dockerfile|check-jsonschema==${CHECK_JSONSCHEMA_VERSION}": 1,
+    "DEP-02|.devcontainer/Dockerfile|copier==${COPIER_VERSION}": 1,
+    "DEP-02|.devcontainer/Dockerfile|git+https://github.com/Richard-Lynch/devkit-core@${DEVKIT_CORE_REF}#subdirectory=python": 1,
+    "DEP-02|.devcontainer/Dockerfile|prek==${PREK_VERSION}": 1,
+    "DEP-02|.devcontainer/Dockerfile|typos==${TYPOS_VERSION}": 1,
+    "DEP-02|.devcontainer/Dockerfile|zizmor==${ZIZMOR_VERSION}": 1,
+    "DEP-02|.github/workflows/runner-guards.yml|$DEVKIT": 2,
+    "DEP-04|.github/workflows/ansible-release.yml|Richard-Lynch/workflows-python/.github/actions/devcontainer-run@v4.0.0": 2,
+    "DEP-04|.github/workflows/ansible.yml|Richard-Lynch/workflows-python/.github/workflows/python.yml@v4.0.0": 1,
+    "DEP-04|.github/workflows/core.yml|Richard-Lynch/workflows-python/.github/workflows/python.yml@v4.0.0": 1,
+    "DEP-04|.github/workflows/drift.yml|Richard-Lynch/workflows-python/.github/workflows/drift.yml@v4.0.0": 1
+  },
+  "reasons": {
+    "DEP-02|.devcontainer/Dockerfile|/usr/local/bin/": "template-core's owned dev image: each tool is pinned by an ARG beside it that Renovate bumps in template-core, and arrives here by the template update",
+    "DEP-02|.devcontainer/Dockerfile|actionlint-py==${ACTIONLINT_VERSION}": "template-core's owned dev image: each tool is pinned by an ARG beside it that Renovate bumps in template-core, and arrives here by the template update",
+    "DEP-02|.devcontainer/Dockerfile|check-jsonschema==${CHECK_JSONSCHEMA_VERSION}": "template-core's owned dev image: each tool is pinned by an ARG beside it that Renovate bumps in template-core, and arrives here by the template update",
+    "DEP-02|.devcontainer/Dockerfile|copier==${COPIER_VERSION}": "template-core's owned dev image: each tool is pinned by an ARG beside it that Renovate bumps in template-core, and arrives here by the template update",
+    "DEP-02|.devcontainer/Dockerfile|git+https://github.com/Richard-Lynch/devkit-core@${DEVKIT_CORE_REF}#subdirectory=python": "template-core's owned dev image: each tool is pinned by an ARG beside it that Renovate bumps in template-core, and arrives here by the template update",
+    "DEP-02|.devcontainer/Dockerfile|prek==${PREK_VERSION}": "template-core's owned dev image: each tool is pinned by an ARG beside it that Renovate bumps in template-core, and arrives here by the template update",
+    "DEP-02|.devcontainer/Dockerfile|typos==${TYPOS_VERSION}": "template-core's owned dev image: each tool is pinned by an ARG beside it that Renovate bumps in template-core, and arrives here by the template update",
+    "DEP-02|.devcontainer/Dockerfile|zizmor==${ZIZMOR_VERSION}": "template-core's owned dev image: each tool is pinned by an ARG beside it that Renovate bumps in template-core, and arrives here by the template update",
+    "DEP-02|.github/workflows/runner-guards.yml|$DEVKIT": "template-core's owned runner-guards workflow: $DEVKIT is ansible-devkit at a release tag set in the job's env",
+    "DEP-04|.github/workflows/ansible-release.yml|Richard-Lynch/workflows-python/.github/actions/devcontainer-run@v4.0.0": "template-core's owned caller: the fleet's own workflows are called by exact release tag (template-core OD-6), bumped in template-core",
+    "DEP-04|.github/workflows/ansible.yml|Richard-Lynch/workflows-python/.github/workflows/python.yml@v4.0.0": "template-core's owned caller: the fleet's own workflows are called by exact release tag (template-core OD-6), bumped in template-core",
+    "DEP-04|.github/workflows/core.yml|Richard-Lynch/workflows-python/.github/workflows/python.yml@v4.0.0": "template-core's owned caller: the fleet's own workflows are called by exact release tag (template-core OD-6), bumped in template-core",
+    "DEP-04|.github/workflows/drift.yml|Richard-Lynch/workflows-python/.github/workflows/drift.yml@v4.0.0": "template-core's owned caller: the fleet's own workflows are called by exact release tag (template-core OD-6), bumped in template-core"
+  }
+}

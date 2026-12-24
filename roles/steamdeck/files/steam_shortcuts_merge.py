@@ -92,7 +92,7 @@ def serialise(data: dict) -> bytes:
 
 def load(path: str) -> dict:
     with open(path, "rb") as fh:
-        data, _ = parse(fh.read())
+        data, _unused = parse(fh.read())
     return data.get("shortcuts", {})
 
 
@@ -108,7 +108,7 @@ def dump(path: str, shortcuts: dict) -> None:
     # Prove the output is readable BEFORE it replaces anything. A corrupt shortcuts.vdf does not
     # raise an error in Steam — it presents as a library with no non-Steam games, which reads as
     # data loss rather than a bad write.
-    check, _ = parse(payload)
+    check, _unused = parse(payload)
     if set(check.get("shortcuts", {})) != set(shortcuts):
         raise VdfError("serialised output did not round-trip; refusing to write")
 
@@ -162,13 +162,13 @@ def build(desired: list[dict], existing: dict) -> tuple[dict, list[str]]:
 
     # Unmanaged entries are kept as found — EXCEPT any being adopted, which move into the
     # managed set rather than being duplicated there.
-    kept = [e for _, e in ordered if not is_managed(e) and e.get("AppName") not in adopt_names]
+    kept = [e for _unused, e in ordered if not is_managed(e) and e.get("AppName") not in adopt_names]
     adopted = {
         e.get("AppName"): e
-        for _, e in ordered
+        for _unused, e in ordered
         if not is_managed(e) and e.get("AppName") in adopt_names
     }
-    previously_managed = {e.get("AppName"): e for _, e in existing.items() if is_managed(e)}
+    previously_managed = {e.get("AppName"): e for _unused, e in existing.items() if is_managed(e)}
     previously_managed.update(adopted)
 
     changes: list[str] = []

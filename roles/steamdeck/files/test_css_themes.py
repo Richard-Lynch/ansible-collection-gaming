@@ -128,7 +128,7 @@ def run_cli(desired, remove, root_dir, apply=False):
     ]
     if apply:
         argv.append("--apply")
-    p = subprocess.run(argv, capture_output=True, text=True)
+    p = subprocess.run(argv, capture_output=True, text=True, check=False)
     return p.returncode, json.loads(p.stdout[p.stdout.find("{") :])
 
 

@@ -42,14 +42,13 @@ echo "dst-shard: starting $SHARD of cluster $DST_CLUSTER"
 pid=$!
 
 stopping=0
-on_stop() {
+trap '
     if [ "$stopping" -eq 0 ]; then
         stopping=1
         echo "dst-shard: stop requested — saving $SHARD (c_shutdown(true))"
-        printf 'c_shutdown(true)\n' >&3
+        printf "c_shutdown(true)\n" >&3
     fi
-}
-trap on_stop TERM INT
+' TERM INT
 
 # `wait` returns early (status > 128) whenever a trapped signal arrives, so loop until the server
 # has really exited, then collect its real status.

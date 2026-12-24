@@ -119,6 +119,7 @@ class Cli(unittest.TestCase):
             ],
             capture_output=True,
             text=True,
+            check=False,
         )
         self.assertEqual(p.returncode, 0, p.stderr)
         return json.loads(p.stdout)

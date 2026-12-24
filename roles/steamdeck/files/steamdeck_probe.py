@@ -35,7 +35,7 @@ MOONLIGHT_CONF = os.path.expanduser(
 
 def _run(cmd: list[str]) -> str:
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=20).stdout.strip()
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=20, check=False).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return ""
 
@@ -94,7 +94,7 @@ def os_info() -> dict:
         "rootfs_readonly": rootfs_ro,
         # Whether unattended privileged work is possible at all. `sudo -n` succeeds only if no
         # password is needed.
-        "sudo_passwordless": subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode
+        "sudo_passwordless": subprocess.run(["sudo", "-n", "true"], capture_output=True, check=False).returncode
         == 0,
     }
 
@@ -179,7 +179,7 @@ def moonlight() -> dict:
     for line in raw.splitlines():
         if "=" not in line or line.startswith("["):
             continue
-        key, _, value = line.partition("=")
+        key, _unused, value = line.partition("=")
         key = key.strip()
         base = key.split("\\")[-1].lower()
         if base in SECRET_KEYS:

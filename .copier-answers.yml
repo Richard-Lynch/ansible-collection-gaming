@@ -1,0 +1,11 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v2.1.0-61-gaba2abd
+_src_path: gh:Richard-Lynch/template-core
+codeowners: '@Richard-Lynch'
+collection_name: gaming
+description: Gaming roles for Ansible estates
+galaxy_namespace: richard_lynch
+project_name: ansible-collection-gaming
+repo_owner: Richard-Lynch
+stacks:
+- ansible
