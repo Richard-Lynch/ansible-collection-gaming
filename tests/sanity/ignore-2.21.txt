@@ -39,4 +39,3 @@ roles/steamdeck/templates/restart-host-steam.sh.j2 shebang
 roles/steamdeck/templates/wake-host.sh.j2 shebang
 tests/unit/test_dst_formats.py pylint:subprocess-run-check
 tests/unit/test_dst_formats.py shebang
-tools/dev.py pylint:disallowed-name # template-core's tooling, not collection content
