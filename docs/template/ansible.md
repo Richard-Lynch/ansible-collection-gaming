@@ -57,7 +57,7 @@ Both are ansible-devkit's, at the release `ansible/uv.lock` pins; no workflow of
 
 ## Moving to another ansible-core
 
-`ANSIBLE_CORE_VERSIONS` in `ansible/layer.mk` is the list sanity and the unit tests run on. It
+`ANSIBLE_CORE_VERSIONS` in `ansible/stack.mk` is the list sanity and the unit tests run on. It
 holds one version: the one the collection's callers run. To move to the next, expand and contract:
 
 1. **Expand.** Add the new version beside the old in `project.mk`, one line:
@@ -106,8 +106,11 @@ ANSIBLE_COLLECTION := .
 ```
 
 Then delete the example collection (`ansible/galaxy.yml`, `meta/`, `roles/`, `plugins/`, `tests/`,
-`README.md`, `CHANGELOG.md`, `.ansible-lint`: seeds, never written again). The template's own files at the root (`ansible/`,
-`make/`, `tools/`, `docs/template/`, `.github/`, `.devcontainer/`, `Makefile`, `project.mk`, ...)
+`README.md`, `CHANGELOG.md`, `.ansible-lint`: seeds, never written again). Give each of the
+collection's top-level directories (`meta/`, `plugins/`, `roles/`, `tests/`) a `PURPOSE.md`, which
+`make lint` asks of every one (`docs/PURPOSE.md` shows the form), keep those out of the tarball with
+`"*/PURPOSE.md"` in `build_ignore`, and run `make docs-index`. The template's own files at the root
+(`ansible/`, `make/`, `tools/`, `docs/template/`, `.github/`, `.devcontainer/`, `Makefile`, `project.mk`, ...)
 are never checked or built as the collection's: `.ansible-lint` and `build_ignore` need not name
 them.
 

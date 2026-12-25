@@ -11,17 +11,6 @@
 # release: ## host: tag and push a release: VERSION=v1.2.3
 # 	python3 tools/dev.py dk release tag $(VERSION)
 
-# What targets in the devcontainer get from the host, as environment variables (nothing else reaches
-# them; docs/template/core.md, "Passing a setting or a secret"). A secret is named by where 1Password
-# keeps it, never by its value:
-# FORWARD_ENV += E2E_PORT
-# SECRET_API_KEY := op://<vault>/<item>/<field>
-# SECRETS_FOR_seed := API_KEY
-
-# A check of your own that a PR has to pass in CI, beside the template's (docs/template/core.md, "An
-# end-to-end check of your own"):
-# SMOKE_CHECKS += e2e
-
 ifeq ($(IN_DEVCONTAINER),1)
 # .PHONY: seed
 # seed: ## load example data
@@ -29,5 +18,5 @@ ifeq ($(IN_DEVCONTAINER),1)
 endif
 
 # This collection keeps galaxy.yml, roles/ and plugins/ at the repo's root (its ansible-devkit
-# layout), so the ansible stack's targets (ansible/layer.mk) check and build the root.
+# layout), so the ansible stack's targets (ansible/stack.mk) check and build the root.
 ANSIBLE_COLLECTION := .

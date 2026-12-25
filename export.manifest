@@ -45,8 +45,8 @@ _typos.toml
 ansible/.gitignore
 ansible/PURPOSE.md
 ansible/collection.py
-ansible/layer.mk
 ansible/pyproject.toml
+ansible/stack.mk
 ansible/uv.lock
 ci/PURPOSE.md
 ci/affected-scenarios.sh
@@ -56,17 +56,13 @@ data/PURPOSE.md
 deps-baseline.json
 devkit.toml
 docs/PURPOSE.md
-docs/template/README.md
 docs/template/ansible.md
-docs/template/core.md
 docs/template/lifecycles.md
 export.manifest
 galaxy.yml
 logs/PURPOSE.md
 make/PURPOSE.md
 make/bridge.mk
-make/layer.mk
-make/prek_lint.py
 meta/PURPOSE.md
 meta/runtime.yml
 plugins/PURPOSE.md

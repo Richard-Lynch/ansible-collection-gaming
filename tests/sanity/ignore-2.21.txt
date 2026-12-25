@@ -2,7 +2,6 @@
 .githooks/pre-push shebang # template-core's hook shim, not collection content
 ci/affected-scenarios.sh shellcheck:SC2086
 ci/affected-scenarios.sh shellcheck:SC2164
-make/prek_lint.py pylint:disallowed-name # template-core's tooling, not collection content
 roles/decky_plugin/files/decky_plugin_package.py shebang
 roles/decky_plugin/files/decky_plugin_probe.py shebang
 roles/decky_plugin/files/test_decky_plugin.py shebang

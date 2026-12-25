@@ -55,6 +55,7 @@ build_ignore:
   - make
   - project.mk
   - renovate.json5
+  - deps-baseline.json
   - tools
   - typos.base.toml
   - zizmor.yml

@@ -13,7 +13,7 @@ allowed-tools:
 
 # Add or remove a stack (L3, L9b)
 
-The stacks are the top-level directories such as `python/`, `web/` and `db/`; `.copier-answers.yml`
+The stacks are the top-level directories with a `stack.mk` (`python/`, `db/`...); `.copier-answers.yml`
 lists them under `stacks`. Each stack is a template-core layer: never create or delete one by hand.
 
 ## Add one (L3)
@@ -22,8 +22,7 @@ lists them under `stacks`. Each stack is a template-core layer: never create or 
 2. `make add-stack STACK=<stack>`: copier brings the stack's directory, its seeds and its wiring
    (compose include, CI caller, ruleset, CODEOWNERS line). Nothing else changes but the shared files.
 3. `make check`: the next `make` on the host rebuilds the devcontainer first (its config changed),
-   and the stack's setup may write its lockfile (`web/pnpm-lock.yaml`): check `git status`. It
-   lints the new files as they are: no `git add` first.
+   and the stack's setup may write its lockfile (`web/pnpm-lock.yaml`): check `git status`.
 4. Commit everything as one change, e.g. `feat: add the db stack`, and open its PR.
 5. Once it is merged, `make repo-apply` (on the host, as a repo admin; ask the user first: it
    changes GitHub) makes the stack's `ci-<stack>` ruleset live, so its checks are required.

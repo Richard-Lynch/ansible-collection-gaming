@@ -14,11 +14,11 @@
     "[.]devcontainer/devcontainer.json",
     "[.]github/workflows/core.yml",
     "[.]github/workflows/drift.yml",
-    "[.]github/workflows/runner-guards.yml",
     "[.]pre-commit-config.yaml",
     "[c]ompose.yaml",
     "[.]github/workflows/ansible-release.yml",
     "[.]github/workflows/ansible.yml",
+    "[.]github/workflows/runner-guards.yml",
   ],
   // galaxy.yml's `dependencies:` (collection: range). They are ranges in a library: a release
   // outside one widens it, never pins it, and is always reviewed (Galaxy content is not hash-locked).

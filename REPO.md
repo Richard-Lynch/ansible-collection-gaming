@@ -12,9 +12,7 @@ entrypoints: [make]
 Gaming roles for Ansible estates
 
 `make` is the entrypoint: it lists every target. Navigate by REPO.md (this file), then a directory's
-PURPOSE.md, then a module's MODULE.md (AGENTS.md says more). Each layer of the repo (the core, and
-each stack or service in `stacks`) has a doc in `docs/template/`, listed by
-[docs/template/README.md](docs/template/README.md). The index and the required checks
+PURPOSE.md, then a module's MODULE.md (AGENTS.md says more). The index and the required checks
 below are generated: `make docs-index` rewrites them, and `make lint` fails while they are stale.
 
 ## Index

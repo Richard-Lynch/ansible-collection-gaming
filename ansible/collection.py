@@ -1,5 +1,5 @@
 # managed by template-core
-"""What the ansible stack's make targets run (ansible/layer.mk): `collection.py ROOT ACTION`.
+"""What the ansible stack's make targets run (ansible/stack.mk): `collection.py ROOT ACTION`.
 
 ROOT is the collection's directory (the one with galaxy.yml). ansible-test only works inside
 `ansible_collections/<namespace>/<name>/`, so `lint`, `sanity`, `units` and `build` run on a copy
@@ -44,7 +44,7 @@ WORKSPACE = Path(os.environ.get("ANSIBLE_WORKSPACE", "/tmp/ansible-workspace")) 
 STACK = Path(__file__).resolve().parent
 DEFAULT_BRANCH = "origin/main"  # what a branch is compared with (the workflows run on main too)
 DIST = STACK / "dist"
-OWN_FILES = {"collection.py", "layer.mk", "pyproject.toml", "uv.lock", "PURPOSE.md"}
+OWN_FILES = {"collection.py", "stack.mk", "pyproject.toml", "uv.lock", "PURPOSE.md"}
 # Beside a collection at the repo's root: what the template put there (a test in template-core
 # holds the list to a rendered repo). README.md, .gitignore and docs/ of your own are the collection's.
 TEMPLATE_PATHS = (
@@ -53,7 +53,7 @@ TEMPLATE_PATHS = (
     "Makefile", "REPO.md", "_typos.toml", "compose.yaml", "data", "docs/PURPOSE.md", "docs/template",
     "logs", "make", "project.mk", "renovate.json5", "tools", "typos.base.toml", "zizmor.yml", STACK.name,
 )  # fmt: skip
-# ansible-devkit's checks of Ansible content. Its others are not run: the core's runner-guards.yml
+# ansible-devkit's checks of Ansible content. Its others are not run: runner-guards.yml
 # runs workflow-fork-guard and lab-triggers, and the rest check an estate repo's rulebook, Home
 # Assistant plays and hard-coded facts, which a collection has none of.
 GATES = (

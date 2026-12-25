@@ -5,10 +5,7 @@ Installed by `make setup` (core.hooksPath=.githooks), so a commit or push from t
 devcontainer runs the same hooks in the same environment (tools/dev.py).
 """
 
-import contextlib
 import os
-import signal
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -35,19 +32,4 @@ with tempfile.TemporaryFile() as stdin:
     stdin.write(refs)
     stdin.seek(0)
     os.dup2(stdin.fileno(), sys.stdin.fileno())
-# prek reports on stdout; git says on stderr that the push failed. A client may show only stderr.
-with contextlib.suppress(OSError):  # stderr is closed: leave stdout as it is
-    os.dup2(2, 1)
-# ruff: ignore[subprocess-without-shell-equals-true] this checkout's own dev.py
-with subprocess.Popen([sys.executable, dev, "run", *prek]) as bridge:
-    # A signal that ends the push is dev.py's to handle: it stops the checks first. Wait for that.
-    for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT):
-        if signal.getsignal(number) != signal.SIG_IGN:
-            signal.signal(number, lambda signum, _: bridge.send_signal(signum))
-    code = bridge.wait()
-if code:
-    with contextlib.suppress(OSError):  # stderr closed or full: still refused, with prek's status
-        os.write(
-            2, b"pre-push: refused: see what failed above; `make check` runs the same checks\n"
-        )
-sys.exit(128 - code if code < 0 else code)
+os.execv(sys.executable, [sys.executable, str(dev), "run", *prek])
