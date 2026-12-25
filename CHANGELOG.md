@@ -13,7 +13,7 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- `service_dst_server`: `dst_control.py`, `dst_mods_report.py`, `dst-shard.sh` and `dst-console.sh` are edited for ansible-test's lint; what they do is unchanged. Their checksums are not, so the first deploy after the next release with `dst_apply=true` builds a new image and restarts the control endpoint once. A running game server is not restarted: the deploy reports that a restart applies the new image.
+- `service_dst_server`: `dst_control.py`, `dst_mods_report.py`, `dst-shard.sh` and `dst-console.sh` are edited for ansible-test's lint; what they do is unchanged. Their checksums are not, so the first deploy after the next release with `dst_apply=true` builds a new image and restarts the control endpoint once. A running game server is not restarted: the deploy reports that a restart applies the new image. Deploy before the next `start`, `update` or `restart`: until then they fail for want of the new image, and `restart` has stopped the server by then.
 - `decky_plugin` and `steamdeck`: the helper scripts are edited the same way. Nothing restarts because of it.
 
 ## [1.0.1] — 2026-11-04
