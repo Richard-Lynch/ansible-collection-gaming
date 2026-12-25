@@ -58,6 +58,9 @@ build_ignore:
   - id_ecdsa*
   - "*/id_ecdsa*"
   - .mcp.json
+  - .claude
+  - data
+  - logs
   - .venv
   - venv
   - .ansible
@@ -76,38 +79,13 @@ build_ignore:
   - "*.rej"
   # the repo's own tooling
   - .ansible-lint
-  - ci
   - configured_roles.txt
   - roles/*/defaults/SKIP
   - .github
   - .gitignore
-  # template-core's files (the repo's tooling, not the collection's content)
+  # what template-core's lint asks of each top-level directory
   - "*/PURPOSE.md"
-  - .claude
-  - .copier-answers.yml
-  - .devcontainer
-  - .editorconfig
-  - .gitattributes
-  - .githooks
-  - .hadolint.yaml
-  - .pre-commit-config.yaml
-  - AGENTS.md
-  - CLAUDE.md
-  - Makefile
-  - REPO.md
-  - _typos.toml
-  - ansible
-  - compose.yaml
-  - data
-  - docs
-  - logs
-  - make
-  - project.mk
-  - renovate.json5
   - deps-baseline.json
-  - tools
-  - typos.base.toml
-  - zizmor.yml
   - collections.galaxy
   - devkit.toml
   - dist

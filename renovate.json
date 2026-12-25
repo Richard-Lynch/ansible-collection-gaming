@@ -1,8 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "The shared devkit policy, PINNED to a release tag (it moves only through a reviewed PR here), then THIS repository's automerge decisions, which come after the preset so the preset cannot widen them.",
+  "description": "Renovate reads this file, not renovate.json5, so it extends the template's policy from there; then THIS repository's automerge decisions, which come after it so it cannot widen them.",
   "extends": [
-    "github>Richard-Lynch/ansible-devkit//renovate/default#v0.7.1"
+    "github>Richard-Lynch/ansible-collection-gaming:renovate.json5"
   ],
   "packageRules": [
     {
@@ -13,7 +13,7 @@
       "automerge": false
     },
     {
-      "description": "GitHub's own actions (actions/*): a PATCH release at least 5 days old may merge itself once ci / gate and disclose / gate pass. Third-party actions and digest-only updates are always reviewed.",
+      "description": "GitHub's own actions (actions/*): a PATCH release at least 5 days old may merge itself once the required checks pass. Third-party actions and digest-only updates are always reviewed.",
       "matchManagers": [
         "github-actions"
       ],

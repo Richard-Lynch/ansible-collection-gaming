@@ -36,18 +36,15 @@ Requires ansible-core >=2.19.0.
 ## Development
 
 ```sh
-# from a checkout at ansible_collections/richard_lynch/gaming
-ansible-test sanity --docker
-ansible-test units --docker
+make check                          # every check CI runs, in the devcontainer
+make ansible-sanity ansible-test    # ansible-test on its own
 # build from a fresh clone: a build in a checkout also packs untracked files
-dir="$(mktemp -d)" && git clone --quiet . "$dir" && ansible-galaxy collection build "$dir"
-devkit conform                  # the repository standard (ansible-devkit)
-devkit check all                # the static checks, configured by devkit.toml
+dir="$(mktemp -d)" && git clone --quiet . "$dir" && make -C "$dir" ansible-build   # into $dir/ansible/dist
 ```
 
-CI, the disclosure gate and releases are the shared workflows of
-[ansible-devkit](https://github.com/Richard-Lynch/ansible-devkit), called from
-`.github/workflows/` at tag `v0.3.2`. A release is a merged pull
+CI, the disclosure gate and releases are the Ansible stack of
+[template-core](https://github.com/Richard-Lynch/template-core)
+([docs/template/ansible.md](docs/template/ansible.md)). A release is a merged pull
 request that bumps `version` in `galaxy.yml` and adds the matching
 `CHANGELOG.md` section. `export.manifest` lists every tracked path; update it in
 the same commit as any file added or removed.

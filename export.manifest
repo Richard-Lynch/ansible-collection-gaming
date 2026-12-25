@@ -17,7 +17,6 @@
 .githooks/pre-commit
 .githooks/pre-push
 .github/CODEOWNERS
-.github/actionlint.yaml
 .github/repo-settings.json
 .github/rulesets/ci-ansible.json
 .github/rulesets/main.json
@@ -26,11 +25,8 @@
 .github/workflows/ansible-disclose.yml
 .github/workflows/ansible-release.yml
 .github/workflows/ansible.yml
-.github/workflows/ci.yml
 .github/workflows/core.yml
-.github/workflows/disclose.yml
 .github/workflows/drift.yml
-.github/workflows/release.yml
 .github/workflows/runner-guards.yml
 .gitignore
 .hadolint.yaml
@@ -50,8 +46,6 @@ ansible/collection.py
 ansible/pyproject.toml
 ansible/stack.mk
 ansible/uv.lock
-ci/PURPOSE.md
-ci/affected-scenarios.sh
 compose.yaml
 configured_roles.txt
 data/PURPOSE.md
@@ -251,8 +245,6 @@ roles/steamdeck/templates/usb-wakeup.rules.j2
 roles/steamdeck/templates/usb-wakeup.service.j2
 roles/steamdeck/templates/wake-host.sh.j2
 tests/PURPOSE.md
-tests/sanity/ignore-2.19.txt
-tests/sanity/ignore-2.20.txt
 tests/sanity/ignore-2.21.txt
 tests/unit/test_dst_formats.py
 tools/PURPOSE.md

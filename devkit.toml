@@ -1,16 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# devkit.toml — this collection's data for `devkit check all` (ansible-devkit). A key a check
+# devkit.toml — this collection's data for ansible-devkit's checks (`make ansible-gates`). A key a check
 # REQUIRES has no default there: an empty list is the explicit way to say "none here".
-
-[checks]
-# Gates `devkit check all` leaves out, each with its reason; printed as SKIPPED in the summary.
-skip = [
-  { name = "ha-restart-validated", reason = "this collection contains no Home Assistant plays or modules" },
-  { name = "traps-are-checked", reason = "this collection has no trap rulebook; the rules live in ansible-devkit" },
-  { name = "docs-drift", reason = "this collection has no rulebook of its own; the rules live in ansible-devkit" },
-  { name = "ci-covers-hook-tests", reason = "unit tests are collected by ansible-test units, which runs every file under tests/unit" },
-]
 
 [paths]
 vendored = ["tests/output/"]
@@ -33,30 +24,11 @@ tree_roots = []
 concat_roots = []
 config_dir_aliases = {}
 
-[ha_restart]
-supervisor_modules = []
-
 [molecule]
 selector = "ci/affected-scenarios.sh"
-
-[trap_hits]
-log_dir = "var/trap-hits"
-
-[boundary]
-engine_roots = ["roles", "plugins"]
-patterns = []
 
 [dependencies]
 # devkit check dependencies (DEP-02..05). No requirements file is pip-installed here; violations this
 # collection already had are in deps-baseline.json, each with its reason.
 requirement_files = []
 baseline = "deps-baseline.json"
-
-[workflow_fork_guard]
-# template-core's callers (core.yml, ansible.yml) call the fleet's reusable workflows at a release
-# tag (template-core OD-6); they are trusted on the terms FORKGUARD-02 gives devkit's own.
-trusted_reusable_repos = ["Richard-Lynch/workflows-python"]
-
-[lab_triggers]
-privileged_labels = ["lab"]
-unprivileged_labels = ["isolated"]
