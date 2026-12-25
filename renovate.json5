@@ -13,7 +13,7 @@
     "[.]devcontainer/devcontainer-lock.json",
     "[.]devcontainer/devcontainer.json",
     "[.]github/workflows/core.yml",
-    "[.]github/workflows/drift.yml",
+    "[.]github/workflows/template-drift.yml",
     "[.]pre-commit-config.yaml",
     "[c]ompose.yaml",
     "[.]github/workflows/ansible-disclose.yml",

@@ -137,7 +137,7 @@ patch version.
 
 ## Who may create a release tag, and other rules of your own
 
-- **Only the release App (and admins) may create release tags:** `make update ARGS="-d release_app_id=<id>"`
+- **Only the release App may create release tags:** `make update ARGS="-d release_app_id=<id>"`
   with the App's id writes `.github/rulesets/release-tag-creation.json`. The App belongs to the repo's owner:
   an organisation's repo needs the organisation's App, here and as `RELEASE_APP_ID` above. Beside a
   python library the rule covers the collection's `ansible-v*` tags alone: `release.yml` creates the library's.

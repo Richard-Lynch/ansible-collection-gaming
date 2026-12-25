@@ -208,9 +208,14 @@ def env() -> None:
 
 
 def container_id() -> str | None:
-    """This checkout's running devcontainer, if any."""
-    label = f"label=devcontainer.local_folder={ROOT}"
-    ids = capture("docker", "ps", "--quiet", "--filter", label)
+    """This checkout's running devcontainer, if any.
+
+    By both labels the devcontainer CLI looks it up by: a second devcontainer of this folder
+    (`.devcontainer/<name>/`) has the same folder and another config file.
+    """
+    folder = f"label=devcontainer.local_folder={ROOT}"
+    config = f"label=devcontainer.config_file={ROOT / '.devcontainer' / 'devcontainer.json'}"
+    ids = capture("docker", "ps", "--quiet", "--filter", folder, "--filter", config)
     return ids.splitlines()[0] if ids else None
 
 

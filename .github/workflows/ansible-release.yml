@@ -35,7 +35,7 @@ jobs:
           persist-credentials: false
       # The commands run in the devcontainer and write into the workspace; the runner reads the
       # files back (devcontainers/ci exposes no stdout).
-      - uses: Richard-Lynch/workflows-python/.github/actions/devcontainer-run@v4.0.0
+      - uses: Richard-Lynch/workflows-python/.github/actions/devcontainer-run@v4.0.1
         with:
           run: mkdir -p ansible/dist && make -s ansible-release-status ANSIBLE_TAG_PREFIX=v > ansible/dist/status
           env: |
@@ -44,7 +44,7 @@ jobs:
       - id: status
         run: cat ansible/dist/status >> "$GITHUB_OUTPUT"
       - if: steps.status.outputs.released == 'false'
-        uses: Richard-Lynch/workflows-python/.github/actions/devcontainer-run@v4.0.0
+        uses: Richard-Lynch/workflows-python/.github/actions/devcontainer-run@v4.0.1
         with:
           run: make ansible-build && make -s ansible-release-notes > ansible/dist/notes.md
       - if: steps.status.outputs.released == 'false'

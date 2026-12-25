@@ -29,9 +29,9 @@
 .github/workflows/ci.yml
 .github/workflows/core.yml
 .github/workflows/disclose.yml
-.github/workflows/drift.yml
 .github/workflows/release.yml
 .github/workflows/runner-guards.yml
+.github/workflows/template-drift.yml
 .gitignore
 .hadolint.yaml
 .pre-commit-config.yaml
@@ -59,6 +59,7 @@ deps-baseline.json
 devkit.toml
 docs/PURPOSE.md
 docs/template/ansible.md
+docs/template/core.md
 docs/template/lifecycles.md
 export.manifest
 galaxy.yml
