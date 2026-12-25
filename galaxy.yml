@@ -26,6 +26,40 @@ documentation: https://github.com/Richard-Lynch/ansible-collection-gaming/blob/m
 homepage: https://github.com/Richard-Lynch/ansible-collection-gaming
 issues: https://github.com/Richard-Lynch/ansible-collection-gaming/issues
 build_ignore:
+  # local or secret files: never packed, whatever the checkout holds
+  - .env*
+  - "*/.env*"
+  - .headless.env
+  - .credentials*
+  - "*/.credentials*"
+  - .secrets*
+  - "*/.secrets*"
+  - .disclosure
+  - .vault*
+  - "*/.vault*"
+  - .netrc
+  - "*.pem"
+  - "*.key"
+  - "*.p12"
+  - id_rsa*
+  - "*/id_rsa*"
+  - id_ed25519*
+  - "*/id_ed25519*"
+  - id_ecdsa*
+  - "*/id_ecdsa*"
+  - .mcp.json
+  - .venv
+  - venv
+  - .ansible
+  - .cache
+  - .pytest_cache
+  - "*/.pytest_cache"
+  - node_modules
+  - .vscode
+  - .idea
+  - "*.DS_Store"
+  - "*.log"
+  # the repo's own tooling
   - .ansible-lint
   - ci
   - configured_roles.txt
