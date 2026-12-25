@@ -3,19 +3,26 @@
 
 ROOT is the collection's directory (the one with galaxy.yml). ansible-test only works inside
 `ansible_collections/<namespace>/<name>/`, so `lint`, `sanity`, `units` and `build` run on a copy
-of the files git knows (tracked, and new ones it does not ignore) at that path under WORKSPACE,
-with the collections galaxy.yml depends on installed beside it from Galaxy. The template's own
-tooling is not the collection's content and is left out of the copy: this stack's files, and
-beside a collection at the repo's root everything else the template put there (TEMPLATE_PATHS).
+of the files git knows (tracked, and new ones it does not ignore; `build` takes the tracked ones
+only, so a local file never reaches Galaxy) at that path under WORKSPACE, with the collections
+galaxy.yml depends on installed beside it from Galaxy. The template's own tooling is not the
+collection's content and is left out of the copy: this stack's files, and beside a collection at
+the repo's root everything else the template put there (TEMPLATE_PATHS).
 
 - `lint`: ansible-lint.
-- `sanity`: `ansible-test sanity` on this interpreter, in ansible-test's own venv.
-- `units`: `ansible-test units` the same way; nothing to do without tests/unit.
+- `sanity`: `ansible-test sanity` on this interpreter, in ansible-test's own venv. A test that it
+  skips because the test's program is not installed fails: ansible-test itself only warns.
+  Then its compile and import tests on each of `--pythons`, the managed hosts': what a module
+  must do there is parse and import.
+- `units`: `ansible-test units` the same way, on this interpreter and on each of `--pythons`;
+  nothing to do without tests/unit. On a Python that ansible-core's controller does not support,
+  ansible-test runs the tests of modules and module_utils only.
 - `gates`: ansible-devkit's static checks of Ansible content (GATES), each over the same copy.
   What they need to know about the collection is its `devkit.toml`; without one, DEVKIT_TOML.
   Every gate runs; one finding fails.
-- `disclose`: ansible-devkit's disclosure gate over the commits this branch adds to the default
-  branch (on that branch, its last commit; every commit when there is none to compare with):
+- `disclose`: ansible-devkit's disclosure gate over the commits this branch, or the one that ends
+  at `--commit`, adds to the default branch (on that branch, its last commit; every commit when there
+  is none to compare with):
   private addresses, device MACs, email addresses and secret references have no place in a
   published collection's repo. Exemptions are read from `.disclose-allow` as the default branch
   has it, so a branch cannot widen its own.
@@ -41,8 +48,12 @@ import urllib.request
 from pathlib import Path
 
 WORKSPACE = Path(os.environ.get("ANSIBLE_WORKSPACE", "/tmp/ansible-workspace"))  # noqa: S108
+# The managed hosts' Pythons, installed by uv beside the image's own, which its user cannot change.
+PYTHONS = Path(os.environ.get("ANSIBLE_PYTHONS_DIR", "/tmp/ansible-pythons"))  # noqa: S108
 STACK = Path(__file__).resolve().parent
-DEFAULT_BRANCH = "origin/main"  # what a branch is compared with (the workflows run on main too)
+# What a branch is compared with (the workflows run on main too). The full name: a tag called
+# `origin/main` would win over the short one, and could make a gate read nothing.
+DEFAULT_BRANCH = "refs/remotes/origin/main"
 DIST = STACK / "dist"
 OWN_FILES = {"collection.py", "stack.mk", "pyproject.toml", "uv.lock", "PURPOSE.md"}
 # Beside a collection at the repo's root: what the template put there (a test in template-core
@@ -61,8 +72,11 @@ GATES = (
     "molecule-verify", "no-tracked-ignored", "defaults-resolved", "regex-anchors", "dependencies",
     "diff-leak",
 )  # fmt: skip
+ON_TARGET = ("modules", "module_utils")  # what of plugins/ runs on the managed host
 FIELD = r"^{key}:\s*[\"']?([^\"'\s#]+)[\"']?\s*(?:#.*)?$"
 VERSION = re.compile(r"\d+\.\d+\.\d+")
+# ansible-test's warning when it skips a sanity test for want of its program (it then exits 0)
+NOT_INSTALLED = re.compile(r'Required program "([^"]+)" not found')
 
 
 class CollectionError(Exception):
@@ -112,6 +126,25 @@ def run(*argv: str, cwd: Path, env: dict[str, str] | None = None) -> None:
         raise CollectionError(msg)
 
 
+def run_every_test(*argv: str, cwd: Path, env: dict[str, str]) -> None:
+    """`run` for ansible-test's sanity tests: one that was skipped for want of its program fails."""
+    print("+", *argv, flush=True)
+    missing: set[str] = set()
+    with subprocess.Popen(  # noqa: S603
+        argv, cwd=cwd, env=os.environ | env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, errors="replace",
+    ) as process:  # fmt: skip
+        for line in process.stdout or ():
+            print(line, end="", flush=True)
+            missing.update(NOT_INSTALLED.findall(line))
+    if process.returncode:
+        msg = f"`{argv[0]}` failed (exit {process.returncode})"
+        raise CollectionError(msg)
+    if missing:
+        msg = f"{', '.join(sorted(missing))} not installed here, so ansible-test skipped a test of your files"
+        raise CollectionError(msg)
+
+
 # What the gates are told about a collection that has no devkit.toml of its own: where its Ansible
 # and Python are, and that no directory on a target is an unprivileged agent's.
 DEVKIT_TOML = """\
@@ -152,13 +185,13 @@ def own_ignores(copy: Path, root: Path) -> None:
             ignores.write_text("".join(own))
 
 
-def workspace(root: Path, *, install: bool = True) -> tuple[Path, dict[str, str]]:
+def workspace(root: Path, *, install: bool = True, new_files: bool = True) -> tuple[Path, dict[str, str]]:
     """A fresh copy of the collection where ansible-test accepts it, and its dependencies."""
     namespace, name, _version = identity(root)
     copy = WORKSPACE / "ansible_collections" / namespace / name
     shutil.rmtree(copy, ignore_errors=True)
     listed = subprocess.run(  # noqa: S603
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],  # noqa: S607
+        ["git", "ls-files", "-z", "--cached", *(["--others", "--exclude-standard"] if new_files else [])],  # noqa: S607
         cwd=root, capture_output=True, text=True, check=True,
     ).stdout  # fmt: skip
     for file in filter(None, listed.split("\0")):
@@ -170,6 +203,9 @@ def workspace(root: Path, *, install: bool = True) -> tuple[Path, dict[str, str]
             target = copy / file
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target, follow_symlinks=False)
+    if not (copy / "galaxy.yml").is_file():
+        msg = "git does not track galaxy.yml: `git add` the collection first (only tracked files are built)"
+        raise CollectionError(msg)
     own_ignores(copy, root)
     env = {"ANSIBLE_COLLECTIONS_PATH": str(WORKSPACE)}
     if install and (wanted := dependencies(root)):
@@ -181,9 +217,33 @@ def python() -> str:
     return f"{sys.version_info.major}.{sys.version_info.minor}"
 
 
+def installed(pythons: list[str]) -> dict[str, str]:
+    """The environment in which ansible-test finds ``pythons``, each installed by uv if it isn't."""
+    if not pythons:
+        return {}
+    uv = {"UV_PYTHON_INSTALL_DIR": str(PYTHONS), "UV_PYTHON_PREFERENCE": "only-managed"}
+    run("uv", "python", "install", "--no-bin", *pythons, cwd=STACK, env=uv)
+    found = [os.environ["PATH"]]  # first: `python` stays this venv's
+    for version in pythons:
+        done = subprocess.run(  # noqa: S603
+            ["uv", "python", "find", "--no-project", version],  # noqa: S607
+            cwd=STACK, env=os.environ | uv, capture_output=True, text=True, check=False,
+        )  # fmt: skip
+        if done.returncode:
+            msg = f"uv installed no Python {version}: {done.stderr.strip()}"
+            raise CollectionError(msg)
+        found.append(str(Path(done.stdout.strip()).parent))
+    return {"PATH": os.pathsep.join(found)}
+
+
 def on_ansible_core() -> None:
     """Say which ansible-core this run is on: `make ansible-sanity` runs once for each it tests."""
     print(f"ansible-core {importlib.metadata.version('ansible-core')}", flush=True)
+
+
+def others(pythons: list[str]) -> list[str]:
+    """``pythons`` without this interpreter's version, which is always tested."""
+    return [version for version in pythons if version != python()]
 
 
 def lint(root: Path) -> None:
@@ -191,24 +251,52 @@ def lint(root: Path) -> None:
     run("ansible-lint", cwd=copy, env=env)
 
 
-def sanity(root: Path) -> None:
+def sanity(root: Path, pythons: list[str]) -> None:
     on_ansible_core()
     copy, env = workspace(root)
-    run("ansible-test", "sanity", "--venv", "--python", python(), "--color", cwd=copy, env=env)
+    env |= installed(others(pythons))
+    run_every_test("ansible-test", "sanity", "--venv", "--python", python(), "--color", cwd=copy, env=env)
+    for version in others(pythons):
+        run_every_test(
+            "ansible-test", "sanity", "--venv", "--python", version, "--test", "compile", "--test", "import",
+            "--color", cwd=copy, env=env,
+        )  # fmt: skip
 
 
-def units(root: Path) -> None:
+def refuse_unrun_tests(root: Path) -> None:
+    """Fail when no unit test of the modules is where ansible-test looks for one.
+
+    On a Python that only a managed host has, it runs the tests in ON_TARGET alone, by their path, and
+    skips all others with a warning.
+    """
+    code = [f for name in ON_TARGET for f in (root / "plugins" / name).rglob("*.py")]
+    tests = {f.relative_to(root / "tests" / "unit") for f in (root / "tests" / "unit").rglob("test_*.py")}
+    placed = [test for test in tests if test.parts[0] == "plugins" and test.parts[1] in ON_TARGET]
+    elsewhere = sorted(str(test) for test in tests if test.parts[0] != "plugins")
+    if any(f.name != "__init__.py" for f in code) and elsewhere and not placed:
+        msg = (
+            "the collection has modules, and ansible-test would run none of its unit tests on a managed"
+            " host's Python: it runs those in tests/unit/plugins/modules/ and"
+            f" tests/unit/plugins/module_utils/ there. Move the modules' own: {', '.join(elsewhere)}"
+        )
+        raise CollectionError(msg)
+
+
+def units(root: Path, pythons: list[str]) -> None:
     if not (root / "tests" / "unit").is_dir():
         print("no tests/unit: nothing to run")
         return
+    refuse_unrun_tests(root)
     on_ansible_core()
     copy, env = workspace(root)
-    run("ansible-test", "units", "--venv", "--python", python(), "--color", cwd=copy, env=env)
+    env |= installed(others(pythons))
+    for version in [python(), *others(pythons)]:
+        run("ansible-test", "units", "--venv", "--python", version, "--color", cwd=copy, env=env)
 
 
 def build(root: Path) -> None:
     namespace, name, version = identity(root, release=True)
-    copy, env = workspace(root)
+    copy, env = workspace(root, new_files=False)
     shutil.rmtree(DIST, ignore_errors=True)
     run("ansible-galaxy", "collection", "build", "--output-path", str(DIST), cwd=copy, env=env)
     tarball = DIST / f"{namespace}-{name}-{version}.tar.gz"
@@ -273,21 +361,22 @@ def gates(root: Path) -> None:
         raise CollectionError(msg)
 
 
-def disclose(_root: Path) -> None:
+def disclose(_root: Path, commit: str = "HEAD") -> None:
     top = git("rev-parse", "--show-toplevel", cwd=STACK)
-    head = git("rev-parse", "HEAD", cwd=STACK)
+    head = git("rev-parse", "--verify", "--quiet", commit + "^{commit}", cwd=STACK)
     if not top or not head:
         msg = "git has no commit to read here (the disclosure gate reads commits, in a git repository)"
         raise CollectionError(msg)
     repo = Path(top)
     scope = ["--allow-missing", "secrets-cache", "--allow-missing", "trufflehog"]
-    since = git("merge-base", "HEAD", DEFAULT_BRANCH, cwd=repo)
+    since = git("merge-base", head, DEFAULT_BRANCH, cwd=repo)
+    allowed_at = DEFAULT_BRANCH  # as it is now, not where this branch left it
     if since == head:  # this is main itself: read the commit that was just merged
-        since = git("rev-parse", "--verify", "--quiet", "HEAD^", cwd=repo)
+        since = allowed_at = git("rev-parse", "--verify", "--quiet", f"{head}^", cwd=repo)
     with tempfile.TemporaryDirectory() as scratch:
         if since:
             scope += ["--since", since]
-            allow = git("show", f"{since}:.disclose-allow", cwd=repo)
+            allow = git("show", f"{allowed_at}:.disclose-allow", cwd=repo)
             if allow is not None:
                 (Path(scratch) / "allow").write_text(allow + "\n")
                 scope += ["--allow", f"{scratch}/allow"]
@@ -344,21 +433,27 @@ def notes(root: Path) -> None:
 
 
 ACTIONS = {
-    "lint": lint, "sanity": sanity, "units": units, "gates": gates, "disclose": disclose,
-    "build": build, "notes": notes,
+    "lint": lint, "gates": gates, "disclose": disclose, "build": build, "notes": notes,
 }  # fmt: skip
+ON_PYTHONS = {"sanity": sanity, "units": units}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("root", type=Path, help="the collection's directory (galaxy.yml's)")
-    parser.add_argument("action", choices=[*ACTIONS, "status"])
+    parser.add_argument("action", choices=[*ACTIONS, *ON_PYTHONS, "status"])
+    parser.add_argument("--pythons", nargs="*", default=[], help="sanity, units: the managed hosts' Pythons")
     parser.add_argument("--tag-prefix", default="v", help="status: the release tag before the version")
+    parser.add_argument("--commit", default="HEAD", help="disclose: the last commit to read")
     args = parser.parse_args()
     root = args.root.resolve()
     try:
         if args.action == "status":
             status(root, args.tag_prefix)
+        elif args.action == "disclose":
+            disclose(root, args.commit)
+        elif args.action in ON_PYTHONS:
+            ON_PYTHONS[args.action](root, args.pythons)
         else:
             ACTIONS[args.action](root)
     except CollectionError as error:

@@ -8,13 +8,17 @@ ANSIBLE_COLLECTION ?= ansible
 # The ansible-core versions `ansible-sanity` and `ansible-test` run on: one. A move to another adds
 # it here for as long as the move takes (docs/template/ansible.md, "Moving to another ansible-core").
 ANSIBLE_CORE_VERSIONS ?= 2.21
+# The Pythons of the hosts a collection's modules run on, besides the devcontainer's own: Debian 12
+# (3.11), Ubuntu 24.04 (3.12), Debian 13 (3.13). The compile and import sanity tests and the unit
+# tests run on each (docs/template/ansible.md, "The Pythons of the managed hosts").
+ANSIBLE_PYTHONS ?= 3.11 3.12 3.13
 ifeq ($(IN_DEVCONTAINER),1)
 # Its own venv: /opt/venv is the python stack's.
 ANSIBLE_UV := UV_PROJECT_ENVIRONMENT=/tmp/ansible-venv uv --directory ansible
 ANSIBLE_RUN = $(ANSIBLE_UV) run python collection.py $(abspath $(ANSIBLE_COLLECTION))
 # The same on each ansible-core of the list, laid over the locked tools: $(call ANSIBLE_RUN_ON,<action>)
 ANSIBLE_RUN_ON = $(if $(strip $(ANSIBLE_CORE_VERSIONS)),,$(error ANSIBLE_CORE_VERSIONS is empty: nothing would be tested))set -e; for core in $(ANSIBLE_CORE_VERSIONS); do \
-	$(ANSIBLE_UV) run --with "ansible-core==$$core.*" python collection.py $(abspath $(ANSIBLE_COLLECTION)) $(1); done
+	$(ANSIBLE_UV) run --with "ansible-core==$$core.*" python collection.py $(abspath $(ANSIBLE_COLLECTION)) $(1) $(if $(strip $(ANSIBLE_PYTHONS)),--pythons $(ANSIBLE_PYTHONS),$(error ANSIBLE_PYTHONS is empty: the managed hosts' Pythons would not be tested)); done
 STACK_SETUP += ansible-setup
 STACK_CHECK += ansible-check
 STACK_CHECK_CORE += ansible-disclose
@@ -36,10 +40,10 @@ ansible-lint: ## ansible: ansible-lint over the collection (.ansible-lint is you
 ansible-gates: ## ansible: ansible-devkit's static checks of roles, plugins and molecule scenarios (devkit.toml is yours)
 	$(ANSIBLE_RUN) gates
 
-ansible-sanity: ## ansible: ansible-test sanity on each of ANSIBLE_CORE_VERSIONS (tests/sanity/ignore-*.txt are yours)
+ansible-sanity: ## ansible: ansible-test sanity on each of ANSIBLE_CORE_VERSIONS, compile and import on ANSIBLE_PYTHONS too (tests/sanity/ignore-*.txt are yours)
 	@$(call ANSIBLE_RUN_ON,sanity)
 
-ansible-test: ## ansible: ansible-test units over tests/unit on each of ANSIBLE_CORE_VERSIONS (nothing to run without it)
+ansible-test: ## ansible: ansible-test units over tests/unit on each of ANSIBLE_CORE_VERSIONS and ANSIBLE_PYTHONS (nothing to run without it)
 	@$(call ANSIBLE_RUN_ON,units)
 
 ansible-disclose: ## ansible: the disclosure gate over what this branch adds to main (in the core's gate: it reads commits)

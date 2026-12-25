@@ -16,6 +16,7 @@
     "[.]github/workflows/drift.yml",
     "[.]pre-commit-config.yaml",
     "[c]ompose.yaml",
+    "[.]github/workflows/ansible-disclose.yml",
     "[.]github/workflows/ansible-release.yml",
     "[.]github/workflows/ansible.yml",
     "[.]github/workflows/runner-guards.yml",

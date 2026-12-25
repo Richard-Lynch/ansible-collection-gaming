@@ -1,11 +1,13 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: v2.3.0
+_commit: v2.4.0
 _src_path: gh:Richard-Lynch/template-core
+admin_bypass: true
 codeowners: '@Richard-Lynch'
 collection_name: gaming
 description: Gaming roles for Ansible estates
 galaxy_namespace: richard_lynch
 project_name: ansible-collection-gaming
+release_app_id: 5584015
 repo_owner: Richard-Lynch
 stacks:
 - ansible

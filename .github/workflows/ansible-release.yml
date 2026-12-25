@@ -1,11 +1,11 @@
 # managed by template-core: releasing the collection is "merge a change to galaxy.yml's version"
 # (with its CHANGELOG.md section). On every push to main this workflow asks whether
 # v<version> is released; if not, it builds the Galaxy tarball in the devcontainer (no secrets),
-# publishes it to Galaxy, then creates the tag and the GitHub release. An unchanged version
+# reserves the tag, publishes to Galaxy, then creates the GitHub release. An unchanged version
 # releases nothing. Publishing is off until the repo says so: set the Actions variable
-# GALAXY_PUBLISH to `true` and the `galaxy` environment's secret GALAXY_API_KEY
+# GALAXY_PUBLISH to `true` and the `release` environment's secret GALAXY_API_KEY
 # (docs/template/ansible.md); until then the run stops after the build, with the tarball as its
-# artifact. The publishing job holds the only secret, runs no repository code, and deploys only
+# artifact. The publishing job holds the only secrets, runs no repository code, and deploys only
 # from main (`make repo-apply` sets the environment's branch policy).
 name: ansible-release
 on:
@@ -54,67 +54,107 @@ jobs:
           path: ansible/dist/
           if-no-files-found: error
 
+  # Neither a tag nor a Galaxy version can be taken back, so what can refuse comes first: the
+  # tarball, Galaxy and its key are checked, then GitHub is asked for the tag, then Galaxy gets the
+  # tarball. Safe to run again after a failure: each step accepts what an earlier attempt finished.
   publish:
     needs: build
     if: needs.build.outputs.released == 'false' && vars.GALAXY_PUBLISH == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: galaxy
-    permissions: {}
+    environment: release
+    permissions:
+      contents: write # the tag and the release, in a repo without a release App
+    env:
+      GALAXY_SERVER: ${{ vars.GALAXY_SERVER || 'https://galaxy.ansible.com' }}
+      NAMESPACE: ${{ needs.build.outputs.namespace }}
+      NAME: ${{ needs.build.outputs.name }}
+      VERSION: ${{ needs.build.outputs.version }}
+      TAG: ${{ needs.build.outputs.tag }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: collection
           path: dist/
-      # Safe to run again: a version Galaxy already has is not uploaded twice, and in both cases
-      # the tarball Galaxy serves must be the one this run built.
-      - name: Publish to Galaxy
+      # A repo whose rules restrict who creates a release tag lets its release App do it; the
+      # workflow's own token is enough everywhere else.
+      - name: Get the release App's token
+        id: app
+        if: vars.RELEASE_APP_ID != ''
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Check the tarball, Galaxy and its key
+        id: galaxy
         working-directory: dist
         env:
           GALAXY_API_KEY: ${{ secrets.GALAXY_API_KEY }}
-          GALAXY_SERVER: ${{ vars.GALAXY_SERVER || 'https://galaxy.ansible.com' }}
-          NAMESPACE: ${{ needs.build.outputs.namespace }}
-          NAME: ${{ needs.build.outputs.name }}
-          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
           sha256sum --check --strict sha256
-          tarball="${NAMESPACE}-${NAME}-${VERSION}.tar.gz"
           digest="$(cut -d' ' -f1 sha256)"
           published="${GALAXY_SERVER}/api/v3/plugin/ansible/content/published/collections/index/${NAMESPACE}/${NAME}/versions/${VERSION}/"
-          seen() { curl -sS -o version.json -w '%{http_code}' "$published"; }
-          code="$(seen)"
-          if [ "$code" = 404 ]; then
-            [ -n "$GALAXY_API_KEY" ] || { echo "the galaxy environment has no GALAXY_API_KEY" >&2; exit 1; }
-            curl -sS --fail-with-body -H "Authorization: Token ${GALAXY_API_KEY}" \
-              -F "file=@${tarball}" -F "sha256=${digest}" \
-              "${GALAXY_SERVER}/api/v3/artifacts/collections/"
-            for _ in $(seq 90); do
-              code="$(seen)"
-              [ "$code" = 200 ] && break
-              sleep 10
-            done
+          code="$(curl -sS -o version.json -w '%{http_code}' "$published")"
+          case "$code" in
+            200)
+              served="$(jq -r '.artifact.sha256' version.json)"
+              [ "$served" = "$digest" ] || { echo "Galaxy serves ${served}, this run built ${digest}" >&2; exit 1; }
+              upload=false ;;
+            404)
+              [ -n "$GALAXY_API_KEY" ] || { echo "the release environment has no GALAXY_API_KEY" >&2; exit 1; }
+              # Galaxy answers 401 to a key it does not know, on any address
+              code="$(curl -sS -o /dev/null -w '%{http_code}' -H 'Accept: application/json' \
+                -H "Authorization: Token ${GALAXY_API_KEY}" "${GALAXY_SERVER}/api/")"
+              [ "$code" = 200 ] || { echo "Galaxy answered ${code} to GALAXY_API_KEY" >&2; exit 1; }
+              upload=true ;;
+            *) echo "Galaxy answered ${code} for ${NAMESPACE}.${NAME} ${VERSION}" >&2; exit 1 ;;
+          esac
+          printf '%s\n' "digest=${digest}" "published=${published}" "upload=${upload}" >> "$GITHUB_OUTPUT"
+      - name: Reserve the tag
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+        run: |
+          set -euo pipefail
+          found="$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${TAG}" \
+            --jq ".[] | select(.ref == \"refs/tags/${TAG}\") | .ref")"
+          if [ -z "$found" ]; then
+            gh api --silent "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/${TAG}" -f sha="$GITHUB_SHA" || {
+              echo "GitHub refused the tag ${TAG}; nothing was published. If a ruleset restricts who creates it," \
+                "that ruleset has to let the release App through (docs/template/ansible.md)" >&2
+              exit 1
+            }
           fi
+          at="$(gh api "repos/${GITHUB_REPOSITORY}/commits/tags/${TAG}" --jq .sha)"
+          [ "$at" = "$GITHUB_SHA" ] || { echo "${TAG} is at ${at}, this run is ${GITHUB_SHA}" >&2; exit 1; }
+          echo "${TAG} is at ${GITHUB_SHA}"
+      # In both cases the tarball Galaxy serves is the one this run built.
+      - name: Publish to Galaxy
+        if: steps.galaxy.outputs.upload == 'true'
+        working-directory: dist
+        env:
+          GALAXY_API_KEY: ${{ secrets.GALAXY_API_KEY }}
+          DIGEST: ${{ steps.galaxy.outputs.digest }}
+          PUBLISHED: ${{ steps.galaxy.outputs.published }}
+        run: |
+          set -euo pipefail
+          curl -sS --fail-with-body -H "Authorization: Token ${GALAXY_API_KEY}" \
+            -F "file=@${NAMESPACE}-${NAME}-${VERSION}.tar.gz" -F "sha256=${DIGEST}" \
+            "${GALAXY_SERVER}/api/v3/artifacts/collections/"
+          for _ in $(seq 90); do
+            code="$(curl -sS -o version.json -w '%{http_code}' "$PUBLISHED")" || true # ask again
+            [ "$code" = 200 ] && break
+            sleep 10
+          done
           [ "$code" = 200 ] || { echo "Galaxy answered ${code} for ${NAMESPACE}.${NAME} ${VERSION}" >&2; exit 1; }
           served="$(jq -r '.artifact.sha256' version.json)"
-          [ "$served" = "$digest" ] || { echo "Galaxy serves ${served}, this run built ${digest}" >&2; exit 1; }
-          echo "Galaxy serves ${NAMESPACE}.${NAME} ${VERSION} (sha256 ${digest})"
-
-  github-release:
-    needs: [build, publish]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: collection
-          path: dist/
-      - name: Tag and release ${{ needs.build.outputs.tag }}
+          [ "$served" = "$DIGEST" ] || { echo "Galaxy serves ${served}, this run built ${DIGEST}" >&2; exit 1; }
+          echo "Galaxy serves ${NAMESPACE}.${NAME} ${VERSION} (sha256 ${DIGEST})"
+      - name: Create the GitHub release
         env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.build.outputs.tag }}
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
         run: >-
           gh release create "${TAG}" dist/*.tar.gz dist/sha256
-          --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}"
+          --repo "${GITHUB_REPOSITORY}" --verify-tag
           --title "${TAG}" --notes-file dist/notes.md

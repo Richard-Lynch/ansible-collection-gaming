@@ -44,6 +44,7 @@ below are generated: `make docs-index` rewrites them, and `make lint` fails whil
 | Required check | Ruleset | Workflow | Run locally |
 | --- | --- | --- | --- |
 | `ansible / make ansible-check (devcontainer)` | `ci-ansible` | [`ansible.yml`](.github/workflows/ansible.yml) | `make ansible-check` |
+| `disclosure gate` | `ci-ansible` | [`ansible-disclose.yml`](.github/workflows/ansible-disclose.yml) | none |
 | `core / make check-core (devcontainer)` | `main` | [`core.yml`](.github/workflows/core.yml) | `make check-core` |
 
 A PR merges only when every check above passes; the repo-gate skill reads this list to judge a PR's checks.

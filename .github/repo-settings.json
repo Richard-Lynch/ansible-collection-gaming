@@ -11,7 +11,7 @@
     "squash_merge_commit_title": "PR_TITLE"
   },
   "environments": {
-    "galaxy": { "branches": ["main"] }
+    "release": { "branches": ["main"] }
   },
   "pages": null
 }
