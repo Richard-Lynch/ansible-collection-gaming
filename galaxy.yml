@@ -21,17 +21,93 @@ dependencies:
   ansible.posix: ">=2.0.0"
   community.general: ">=10.0.0"
   richard_lynch.common: ">=1.0.0,<2.0.0"
-repository: https://github.com/Richard-Lynch/ansible-collection-gaming
-documentation: https://github.com/Richard-Lynch/ansible-collection-gaming/blob/main/README.md
-homepage: https://github.com/Richard-Lynch/ansible-collection-gaming
-issues: https://github.com/Richard-Lynch/ansible-collection-gaming/issues
+repository: https://github.com/code-is-magic/ansible-collection-gaming
+documentation: https://github.com/code-is-magic/ansible-collection-gaming/blob/main/README.md
+homepage: https://github.com/code-is-magic/ansible-collection-gaming
+issues: https://github.com/code-is-magic/ansible-collection-gaming/issues
 build_ignore:
+  # Local and secret files a checkout often holds, by common name. A name not listed is packed,
+  # so build from a fresh clone (README.md).
+  - .env*
+  - "*/.env*"
+  - "*.env"
+  - .credentials*
+  - "*/.credentials*"
+  - .secrets*
+  - "*/.secrets*"
+  - .disclosure
+  - .vault*
+  - "*/.vault*"
+  - .netrc
+  - "*/.netrc"
+  - .npmrc
+  - "*/.npmrc"
+  - .aws
+  - "*/.aws"
+  - "*credentials.json"
+  - "*kubeconfig"
+  - "*vault_pass*"
+  - "*.pem"
+  - "*.key"
+  - "*.p12"
+  - "*.pfx"
+  - id_rsa*
+  - "*/id_rsa*"
+  - id_ed25519*
+  - "*/id_ed25519*"
+  - id_ecdsa*
+  - "*/id_ecdsa*"
+  - .mcp.json
+  - .venv
+  - venv
+  - .ansible
+  - .cache
+  - .mypy_cache
+  - .ruff_cache
+  - roles.galaxy
+  - .pytest_cache
+  - "*/.pytest_cache"
+  - node_modules
+  - .vscode
+  - .idea
+  - "*.DS_Store"
+  - "*.log"
+  - "*.orig"
+  - "*.rej"
+  # the repo's own tooling
   - .ansible-lint
   - ci
   - configured_roles.txt
   - roles/*/defaults/SKIP
   - .github
   - .gitignore
+  # template-core's files (the repo's tooling, not the collection's content)
+  - "*/PURPOSE.md"
+  - .claude
+  - .copier-answers.yml
+  - .devcontainer
+  - .editorconfig
+  - .gitattributes
+  - .githooks
+  - .hadolint.yaml
+  - .pre-commit-config.yaml
+  - AGENTS.md
+  - CLAUDE.md
+  - Makefile
+  - REPO.md
+  - _typos.toml
+  - ansible
+  - compose.yaml
+  - data
+  - docs
+  - logs
+  - make
+  - project.mk
+  - renovate.json5
+  - deps-baseline.json
+  - tools
+  - typos.base.toml
+  - zizmor.yml
   - collections.galaxy
   - devkit.toml
   - dist

@@ -99,7 +99,7 @@ class Parser:
         last token, never running on into the comments or blank lines that follow it."""
         if self.i == 0:
             return 0
-        _, text, pos = self.toks[self.i - 1]
+        _unused, text, pos = self.toks[self.i - 1]
         return pos + len(text)
 
     def take(self):
@@ -110,7 +110,7 @@ class Parser:
     def value(self):
         """Parse one expression. Literal -> Python value; anything else -> Expr(source)."""
         start = self.peek()[2]
-        kind, text, _ = self.peek()
+        kind, text, _unused = self.peek()
         simple = None
         if kind in ("str", "lstr"):
             self.take()
@@ -135,7 +135,7 @@ class Parser:
             self.skip_expr()
             return Expr(self.src[start : self.consumed_end()].strip())
         # A literal followed by an operator (`"a" .. b`, `1 + x`) is an expression after all.
-        nk, nt, _ = self.peek()
+        nk, nt, _unused = self.peek()
         if nk == "op" and nt not in (",", ";", "}", ")", "]"):
             self.skip_expr()
             return Expr(self.src[start : self.consumed_end()].strip())
@@ -152,7 +152,7 @@ class Parser:
         assert self.take()[1] == "function"
         depth = 1
         while self.peek()[0] != "eof" and depth > 0:
-            kind, text, _ = self.take()
+            kind, text, _unused = self.take()
             if kind == "name" and text in ("function", "do", "if", "repeat"):
                 depth += 1
             elif kind == "name" and text in ("end", "until"):
@@ -161,7 +161,7 @@ class Parser:
     def skip_expr(self):
         depth = 0
         while True:
-            kind, text, _ = self.peek()
+            kind, text, _unused = self.peek()
             if kind == "eof":
                 return
             if kind == "name" and text == "function":
@@ -199,7 +199,7 @@ class Parser:
         """Skip a bracketed group starting at the current `{`, `(` or `[`, nesting included."""
         depth = 0
         while self.peek()[0] != "eof":
-            kind, text, _ = self.take()
+            kind, text, _unused = self.take()
             if kind == "op" and text in "{([":
                 depth += 1
             elif kind == "op" and text in "})]":
@@ -212,7 +212,7 @@ class Parser:
         out: dict = {}
         n = 0
         while True:
-            kind, text, _ = self.peek()
+            kind, text, _unused = self.peek()
             if kind == "eof":
                 return out
             if kind == "op" and text == "}":
@@ -239,7 +239,7 @@ class Parser:
                 out[n] = self.value()
                 if self.i == before:
                     # PROGRESS GUARANTEE: a token no rule consumes (a stray `return`, `end`,
-                    # `)`) is skipped rather than re-read forever. An unparseable fragment
+                    # `)`) is skipped rather than re-read forever. An unparsable fragment
                     # costs one bogus Expr entry, never a hang.
                     out[n] = Expr(self.take()[1])
         # An empty constructor is an empty LIST: every table modinfo leaves empty
@@ -262,7 +262,7 @@ def top_level_assignments(src: str) -> dict:
     out: dict = {}
     block = 0
     while p.peek()[0] != "eof":
-        kind, text, _ = p.peek()
+        kind, text, _unused = p.peek()
         if kind == "name" and text in ("function", "do", "if", "repeat"):
             block += 1
             p.take()

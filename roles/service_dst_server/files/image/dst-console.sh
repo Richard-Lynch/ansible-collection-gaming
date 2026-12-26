@@ -15,4 +15,4 @@ FIFO=/tmp/dst-console
 # A newline inside the command would split it into two console lines.
 case "$*" in *$'\n'*) echo "dst-console: refusing a multi-line command" >&2; exit 2 ;; esac
 # timeout: a FIFO write blocks forever if nothing holds the read end.
-timeout 5 bash -c 'printf "%s\n" "$1" > "$2"' _ "$*" "$FIFO"
+timeout 5 bash -c "printf '%s\n' \"\$1\" > \"\$2\"" _ "$*" "$FIFO"

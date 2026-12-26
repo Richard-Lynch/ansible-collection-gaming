@@ -1,0 +1,29 @@
+// managed by template-core: the dev service of compose.yaml, the same one CI runs every job in.
+// One compose project per checkout (worktrees included), named by `tools/dev.py env`, which also
+// rebuilds the container when its config changed (initializeCommand runs before every start).
+{
+  "name": "ansible-collection-gaming",
+  "dockerComposeFile": ["../compose.yaml"],
+  "service": "dev",
+  "workspaceFolder": "${localWorkspaceFolder}",
+  "initializeCommand": "python3 tools/dev.py env",
+  "shutdownAction": "stopCompose",
+  "remoteUser": "dev",
+  // The host's docker daemon (socket + CLI), for `make smoke`, in every repo (D139): the
+  // devcontainer CLI builds a featureless image from a Dockerfile under /tmp with no build context
+  // for it, which compose's bake refuses on GitHub's runners (an fs.read entitlement).
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": { "moby": false }
+  },
+  "postCreateCommand": "make setup",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "tamasfe.even-better-toml"
+      ],
+      "settings": {
+        "editor.formatOnSave": true
+      }
+    }
+  }
+}

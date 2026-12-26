@@ -48,7 +48,7 @@ MAX_LINE = 300
 def run(argv):
     """(rc, stdout) or (None, '') when the binary is absent."""
     try:
-        proc = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20)
+        proc = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return None, ""
     return proc.returncode, proc.stdout.decode("utf-8", "replace")
@@ -92,7 +92,7 @@ def check_config(plugin_dir, config_path, check):
     if not check:
         out.update(verdict="parsed", detail="valid JSON (no plugin validator configured)")
         return out
-    module_name, _, func_name = check.partition(":")
+    module_name, _unused, func_name = check.partition(":")
     sys.path.insert(0, os.path.join(plugin_dir, "py_modules"))
     sys.dont_write_bytecode = True
     try:
@@ -202,11 +202,11 @@ def probe(args):
     plugin, err = read_json(os.path.join(plugin_dir, "plugin.json"))
     out["installed"] = plugin is not None
     out["installed_name"] = plugin.get("name") if plugin else None
-    package, _ = read_json(os.path.join(plugin_dir, "package.json"))
+    package, _unused = read_json(os.path.join(plugin_dir, "package.json"))
     out["installed_version"] = package.get("version") if package else None
     out["has_backend"] = os.path.isfile(main_py)
 
-    loader, _ = read_json(os.path.join(home, "homebrew", "settings", "loader.json"))
+    loader, _unused = read_json(os.path.join(home, "homebrew", "settings", "loader.json"))
     out["disabled"] = bool(loader and args.name in (loader.get("disabled_plugins") or []))
 
     # No /proc (not Linux): the process table cannot be read, which is "cannot tell", never "absent".

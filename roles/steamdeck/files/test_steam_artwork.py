@@ -11,7 +11,7 @@ the Deck is slug() itself.
 
 So these tests use the role's OWN slug() and its OWN restore lookup (run as a script, exactly as
 the play runs it), never a re-implementation that could agree with a wrong slug. Both directions:
-a real tree must pass, and a mis-slugged fixture must FAIL.
+a real tree must pass, and a wrongly slugged fixture must FAIL.
 
 THE REAL TREE is the caller's data (steamdeck_artwork_dir), not the role's, so it is named by the
 STEAMDECK_ARTWORK_DIR environment variable. Unset, the RealTree cases report SKIPPED by name, so a
@@ -110,7 +110,7 @@ class RealTree(unittest.TestCase):
         self.assertTrue(tile_dirs(GRID), "no tile directories under %s" % GRID)
 
 
-class MisSlugged(unittest.TestCase):
+class WronglySlugged(unittest.TestCase):
     def test_draft_slug_fails(self):
         # Art under "dst-play" for "DST: play on host": a plausible slug slug() never produces.
         with tempfile.TemporaryDirectory() as root:

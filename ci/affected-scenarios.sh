@@ -140,7 +140,7 @@ for f in changed:
     if f.startswith("roles/"):
         parts = f.split("/")
         if len(parts) < 2 or not parts[1]:
-            emit_all(f"unparseable role path: {f}")
+            emit_all(f"unparsable role path: {f}")
         role = parts[1]
         if role in have:
             selected.add(role)

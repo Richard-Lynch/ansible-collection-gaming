@@ -68,7 +68,7 @@ def main() -> int:
             parser = configparser.ConfigParser()
             parser.read(args.path)
             for key, value in wanted.items():
-                section, _, option = key.partition(".")
+                section, _unused, option = key.partition(".")
                 if not parser.has_section(section):
                     parser.add_section(section)
                 parser.set(section, option, str(value))

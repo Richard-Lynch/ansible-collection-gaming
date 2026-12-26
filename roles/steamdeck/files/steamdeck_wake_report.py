@@ -51,7 +51,7 @@ def _run(cmd: list[str]) -> str:
     or journalctl has been trimmed — and an absent tool is a gap in evidence, not a failure.
     """
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=False)
     except (OSError, subprocess.SubprocessError):
         return ""
     return res.stdout
@@ -156,7 +156,7 @@ def rtc_alarm() -> dict:
         # write the sysfs node.
         for line in _read(os.path.join(rtc, "../../proc/driver/rtc")).splitlines():
             if line.startswith("alrm_"):
-                k, _, v = line.partition(":")
+                k, _unused, v = line.partition(":")
                 entry[k.strip()] = v.strip()
         out[name] = entry
     return out
@@ -195,7 +195,7 @@ def wake_timers() -> list[dict]:
         )
         entry = {"timer": name}
         for line in props.splitlines():
-            k, _, v = line.partition("=")
+            k, _unused, v = line.partition("=")
             entry[k] = v
         out.append(entry)
     # Only the ones that can actually wake the machine; the rest are noise in this context.
@@ -287,7 +287,7 @@ def logind_policy() -> dict:
         ]
     )
     for line in props.splitlines():
-        k, _, v = line.partition("=")
+        k, _unused, v = line.partition("=")
         out[k] = v
     # The config as written, including drop-ins — `systemctl show` reports the daemon's loaded
     # view, which is what is in force, but the files say where a value came from.
@@ -382,7 +382,7 @@ def wakeup_irq() -> dict:
     if not irq:
         return out
     for line in _read("/proc/interrupts").splitlines():
-        num, _, rest = line.partition(":")
+        num, _unused, rest = line.partition(":")
         if num.strip() == irq:
             # Trailing columns are the controller and the handler names; the per-CPU counts in
             # between are not interesting here beyond confirming it has fired at all.

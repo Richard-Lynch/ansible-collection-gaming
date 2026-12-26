@@ -74,7 +74,7 @@ def serialise(data: dict) -> bytes:
 
 def load(path: str) -> dict:
     with open(path, "rb") as fh:
-        data, _ = parse(fh.read())
+        data, _unused = parse(fh.read())
     return data.get("shortcuts", {})
 
 
@@ -90,7 +90,7 @@ def dump(path: str, shortcuts: dict) -> None:
     # Prove the output is readable BEFORE it replaces anything. A corrupt shortcuts.vdf does not
     # raise an error in Steam — it presents as a library with no non-Steam games, which reads as
     # data loss rather than a bad write.
-    check, _ = parse(payload)
+    check, _unused = parse(payload)
     if set(check.get("shortcuts", {})) != set(shortcuts):
         raise VdfError("serialised output did not round-trip; refusing to write")
 
@@ -113,7 +113,7 @@ def main() -> int:
 
     existing = load(args.path)
     keep, removed = [], []
-    for _, entry in sorted(existing.items(), key=lambda kv: int(kv[0])):
+    for _unused, entry in sorted(existing.items(), key=lambda kv: int(kv[0])):
         (removed if entry.get("AppName") == args.name else keep).append(entry)
 
     if removed and args.apply:

@@ -1,0 +1,58 @@
+# managed by template-core: the disclosure gate that a pull request cannot change (a required check:
+# .github/rulesets/ci-ansible.json). `make ansible-disclose` in the core's job runs the same gate, but
+# from the pull request's own files, so an edit there could turn it off. GitHub takes a
+# `pull_request_target` workflow from the default branch, and this one also takes the scanner, its lock,
+# the pins and the exemptions (.disclose-allow) from there.
+#
+# The pull request is data, never code: its commits are fetched as git objects and read, never checked
+# out, built or run. Hosted, no secret, a read-only token, no cache.
+#
+# It holds against a fork, and against an edit in the pull request. It can't stop someone with write
+# access who means to: a workflow of theirs, on any branch, can report a check of the same name.
+name: ansible-disclose
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] the check must come from main; it runs nothing of the PR's
+    branches: [main]
+    types: [opened, synchronize, reopened, edited] # edited: also when the PR's base becomes main
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  disclose:
+    name: disclosure gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # main as it is now, whatever the event: the only code that runs here
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: gitleaks, from the image the devcontainer pins by digest
+        run: |
+          image=$(awk '$1 == "FROM" && $4 == "gitleaks" { print $2 }' .devcontainer/Dockerfile)
+          [[ "$image" == *@sha256* ]]
+          container=$(docker create "$image")
+          mkdir "$RUNNER_TEMP/bin"
+          docker cp "$container:/usr/bin/gitleaks" "$RUNNER_TEMP/bin/gitleaks"
+      - name: Fetch the commits to read
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: git fetch --no-tags --no-recurse-submodules origin "$HEAD_SHA"
+      - name: The disclosure gate
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          UV_LOCKED: "1"
+        run: |
+          export PATH="$RUNNER_TEMP/bin:$PATH" # gitleaks
+          uv --directory ansible run python collection.py "$GITHUB_WORKSPACE" disclose --commit "$HEAD_SHA"

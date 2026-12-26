@@ -39,7 +39,8 @@ Requires ansible-core >=2.19.0.
 # from a checkout at ansible_collections/richard_lynch/gaming
 ansible-test sanity --docker
 ansible-test units --docker
-ansible-galaxy collection build
+# build from a fresh clone: a build in a checkout also packs untracked files
+dir="$(mktemp -d)" && git clone --quiet . "$dir" && ansible-galaxy collection build "$dir"
 devkit conform                  # the repository standard (ansible-devkit)
 devkit check all                # the static checks, configured by devkit.toml
 ```
